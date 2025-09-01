@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Nested Checkbox</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+      }
+      .category {
+        margin-top: 10px;
+      }
+      .items {
+        margin-left: 20px;
+      }
+      label {
+        display: block;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Nested Checkbox</h2>
+    <label>
+      <input type="checkbox" id="selectAll" />
+      Select All
+    </label>
+    <div class="category">
+      <label>
+        <input
+          type="checkbox"
+          class="category-checkbox"
+          data-category="fruits"
+        />
+        Fruits
+      </label>
+      <div class="items">
+        <label><input type="checkbox" class="fruit" /> Apple</label>
+        <label><input type="checkbox" class="fruit" /> Banana</label>
+        <label><input type="checkbox" class="fruit" /> Orange</label>
+      </div>
+    </div>
+    <div class="category">
+      <label>
+        <input
+          type="checkbox"
+          class="category-checkbox"
+          data-category="vegetables"
+        />
+        Vegetables
+      </label>
+      <div class="items">
+        <label><input type="checkbox" class="vegetable" /> Carrot</label>
+        <label><input type="checkbox" class="vegetable" /> Broccoli</label>
+        <label><input type="checkbox" class="vegetable" /> Potato</label>
+      </div>
+    </div>
+    <script>
+      const selectAll = document.getElementById("selectAll");
+      const categoryCheckboxes =
+        document.querySelectorAll(".category-checkbox");
+      const fruits = document.querySelectorAll(".fruit");
+      const vegetables = document.querySelectorAll(".vegetable");
+
+      // Set category children references for convenience
+      const categoryMap = {
+        fruits,
+        vegetables,
+      };
+
+      // Select All logic
+      selectAll.addEventListener("change", (e) => {
+        const checked = e.target.checked;
+        // Set all parents and all children
+        categoryCheckboxes.forEach((cb) => (cb.checked = checked));
+        Object.values(categoryMap).forEach((list) =>
+          list.forEach((item) => (item.checked = checked))
+        );
+        // Remove indeterminate states
+        categoryCheckboxes.forEach((cb) => (cb.indeterminate = false));
+      });
+
+      // Parent category check
+      categoryCheckboxes.forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const category = e.target.dataset.category;
+          const checked = e.target.checked;
+          // Set children accordingly
+          categoryMap[category].forEach((item) => (item.checked = checked));
+          // Remove indeterminate state
+          e.target.indeterminate = false;
+          updateSelectAll();
+        });
+      });
+
+      // Children updates parents
+      Object.keys(categoryMap).forEach((category) => {
+        categoryMap[category].forEach((child) => {
+          child.addEventListener("change", () => {
+            updateCategoryState(category);
+            updateSelectAll();
+          });
+        });
+      });
+
+      function updateCategoryState(category) {
+        const items = [...categoryMap[category]];
+        const parent = document.querySelector(
+          `.category-checkbox[data-category="${category}"]`
+        );
+        const checkedCount = items.filter((i) => i.checked).length;
+        if (checkedCount === 0) {
+          parent.checked = false;
+          parent.indeterminate = false;
+        } else if (checkedCount === items.length) {
+          parent.checked = true;
+          parent.indeterminate = false;
+        } else {
+          parent.checked = false;
+          parent.indeterminate = true;
+        }
+      }
+
+      function updateSelectAll() {
+        // For the two parent categories, aggregate state from children
+        const parents = Array.from(categoryCheckboxes);
+        const allChecked = parents.every(
+          (cb) => cb.checked && !cb.indeterminate
+        );
+        const allUnchecked = parents.every(
+          (cb) => !cb.checked && !cb.indeterminate
+        );
+        if (allChecked) {
+          selectAll.checked = true;
+          selectAll.indeterminate = false;
+        } else if (allUnchecked) {
+          selectAll.checked = false;
+          selectAll.indeterminate = false;
+        } else {
+          selectAll.checked = false;
+          selectAll.indeterminate = true;
+        }
+      }
+    </script>
+  </body>
+</html>
